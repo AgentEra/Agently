@@ -123,6 +123,54 @@ result = await agent.input(question).async_start()
 
 There's no precedence between MCP-provided tools and locally-defined actions. The model picks based on names, descriptions, and the prompt context.
 
+## Worked example: deploy an app with Floo
+
+Floo is a platform that runs agents' web apps in production: hosting,
+Postgres, sign-in for people and agents, scheduled jobs, file storage,
+secrets, and logs. Its MCP server is remote and uses Streamable HTTP, so an
+Agently agent connects with `use_mcp(url, headers={...})` and a Floo API key
+in the `Authorization` header. The server also supports OAuth; see the
+[Floo MCP guide](https://getfloo.com/docs/guides/mcp).
+
+Set `FLOO_KEY` to your Floo API key, then register the server and let the
+model plan against its tools (including `list_orgs`, `list_apps`,
+`create_app`, `plan_deploy`, `list_deploys`, `get_logs`, and `set_env_var`):
+
+```python
+import os
+import asyncio
+from dotenv import load_dotenv, find_dotenv
+from agently import Agently
+
+load_dotenv(find_dotenv())
+
+Agently.set_settings("OpenAICompatible", {
+    "base_url": "${ENV.OPENAI_BASE_URL}",
+    "api_key": "${ENV.OPENAI_API_KEY}",
+    "model": "${ENV.OPENAI_MODEL}",
+})
+
+agent = Agently.create_agent()
+
+
+async def main():
+    result = (
+        await agent.use_mcp(
+            "https://api.getfloo.com/mcp",
+            headers={"Authorization": f"Bearer {os.environ['FLOO_KEY']}"},
+        )
+        .input("List my Floo apps, then create an app called 'hello-floo' and plan its first deploy.")
+        .async_start()
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+Keep the key in an env var or header, never in the URL: URL query params end
+up in logs (see Common pitfalls below).
+
 ## Inspecting what was called
 
 For a request-scoped turn, pass the turn prompt into the action loop to inspect
