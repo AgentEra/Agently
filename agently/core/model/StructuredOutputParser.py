@@ -186,12 +186,16 @@ def parse_xml_field_output(text: str, output_schema: Mapping[str, Any]) -> dict[
 
 
 def extract_yaml_literal_target(text: str) -> str | None:
-    match = _YAML_TARGET_RE.search(text)
-    if match:
-        return match.group(1).strip()
-    fence = re.search(r"```(?:yaml|yml)?[ \t]*\n(.*?)\n?```", text, flags=re.DOTALL | re.IGNORECASE)
+    start = None if type(text) is str and "<<<" not in text else re.search(r"<<<BEGIN\s+AGENTLY_YAML>>>", text, flags=re.IGNORECASE)
+    if start:
+        end = re.compile(r"<<<END\s+AGENTLY_YAML>>>", flags=re.IGNORECASE).search(text, start.end())
+        if end:
+            return text[start.end():end.start()].strip()
+    fence = None if type(text) is str and "```" not in text else re.search(r"```(?:yaml|yml)?[ \t]*\n", text, flags=re.IGNORECASE)
     if fence:
-        return fence.group(1).strip()
+        end = str.find(text, "```", fence.end())
+        if end != -1:
+            return text[fence.end():end].strip()
     return None
 
 
@@ -201,7 +205,15 @@ def parse_yaml_literal_output(text: str, output_schema: Mapping[str, Any]) -> di
     target = extract_yaml_literal_target(text)
     if target is None:
         return None
-    data = yaml.safe_load(target)
+    loader = getattr(yaml, "CSafeLoader", None)
+    if loader is None or "	" in target:
+        data = yaml.safe_load(target)
+    else:
+        try:
+            data = yaml.load(target, Loader=loader)
+        except Exception:
+            # The Python loader preserves the public exception type and message.
+            data = yaml.safe_load(target)
     if not isinstance(data, dict):
         return None
     return data
