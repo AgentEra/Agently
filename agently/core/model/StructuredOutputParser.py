@@ -190,12 +190,12 @@ def extract_yaml_literal_target(text: str) -> str | None:
     if start:
         end = re.compile(r"<<<END\s+AGENTLY_YAML>>>", flags=re.IGNORECASE).search(text, start.end())
         if end:
-            return text[start.end():end.start()].strip()
+            return str.__getitem__(text, slice(start.end(), end.start())).strip()
     fence = None if type(text) is str and "```" not in text else re.search(r"```(?:yaml|yml)?[ \t]*\n", text, flags=re.IGNORECASE)
     if fence:
         end = str.find(text, "```", fence.end())
         if end != -1:
-            return text[fence.end():end].strip()
+            return str.__getitem__(text, slice(fence.end(), end)).strip()
     return None
 
 
