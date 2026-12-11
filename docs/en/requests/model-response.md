@@ -122,6 +122,13 @@ compatibility, but they are not re-exported from the `agently` root. The
 `ModelRequestResult` is the canonical result class. Do not import or annotate
 with the historical `ModelResponseResult` name.
 
+For `yaml_literal`, `hybrid`, and `xml_field`, field deltas are provisional text.
+Their typed `is_complete=True` events come from the final parsed response and
+carry `completion_source="final_reconciliation"`. A list remains a list,
+including an explicitly empty list; a field-boundary marker does not represent
+an empty field value. Consuming a stream preserves the same cached final data
+and output model returned by `get_data()` and `get_data_object()`.
+
 ### Delta example
 
 ```python
