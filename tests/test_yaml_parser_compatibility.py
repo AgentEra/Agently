@@ -61,3 +61,16 @@ def test_yaml_c_failure_preserves_python_error(monkeypatch: pytest.MonkeyPatch) 
 
     monkeypatch.setattr(yaml, "CSafeLoader", failing_loader, raising=False)
     assert parse_yaml_literal_output("```yaml\nx: 1\n```", {"x": int}) == {"x": 1}
+
+
+@pytest.mark.parametrize("text", [
+    "<<<BEGIN AGENTLY_YAML>>>\nx: 1\n<<<END AGENTLY_YAML>>>",
+    "```yaml\nx: 1\n```",
+])
+def test_yaml_target_uses_underlying_string_content(text: str) -> None:
+    class Text(str):
+        def __getitem__(self, key: Any) -> str:
+            return "overridden"
+
+    assert extract_yaml_literal_target(Text(text)) == "x: 1"
+    assert parse_yaml_literal_output(Text(text), {"x": int}) == {"x": 1}
