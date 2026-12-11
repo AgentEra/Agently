@@ -32,7 +32,8 @@
     "4.1.4.9": "compatibility/releases/4.1.4.9.json",
     "4.1.4.10": "compatibility/releases/4.1.4.10.json",
     "4.1.4.11": "compatibility/releases/4.1.4.11.json",
-    "4.1.4.12": "compatibility/releases/4.1.4.12.json"
+    "4.1.4.12": "compatibility/releases/4.1.4.12.json",
+    "4.1.4.13": "compatibility/releases/4.1.4.13.json"
   },
-  "latest_release": "4.1.4.12"
+  "latest_release": "4.1.4.13"
 }

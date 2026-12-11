@@ -5,8 +5,8 @@ from typing import Any
 
 
 CURRENT_COMPATIBILITY_SCHEMA_VERSION = 1
-CURRENT_FRAMEWORK_VERSION = "4.1.4.12"
-CURRENT_RELEASE_TRAIN = "2026-12-4.1.4.12"
+CURRENT_FRAMEWORK_VERSION = "4.1.4.13"
+CURRENT_RELEASE_TRAIN = "2026-12-4.1.4.13"
 
 DEVTOOLS_RUNTIME_PROTOCOL = "agently-devtools.observation-runtime.v1"
 SKILLS_AUTHORING_PROTOCOL = "agently-skills.authoring.v3"
@@ -137,49 +137,52 @@ _CURRENT_RELEASE_MANIFEST: dict[str, Any] = {'schema_version': 1,
                                                         'files; no retries or cancellation flush',
                                               'quality': 'VAD is acoustic, not semantic; no universal '
                                                          'cough/music/noise rejection or low-volume recall guarantee'}},
- 'release_train': '2026-12-4.1.4.12',
- 'notes': '4.1.4.12 optimizes YAML parsing (#377), reuses evidence anchors (#378), and preserves MCP schemas (#380). '
-          'Existing APIs and protocols remain unchanged. 4.1.4.11 adds the Python 3.10 support notice and optimizes '
-          'StateData copying (#370) and nested data sanitization (#371). Python 3.10 remains supported in this '
-          'release. Agently 4.2 and later require Python 3.11 or newer. Carries forward the following compatibility '
-          'contracts. 4.1.4.10 candidate: repair long_task file observation, exact selection, terminal retention and '
-          'implicit native file Action execution identity. Preserve published 4.1 compatibility; do not include 4.2 '
-          'removals. File lifecycle verification is separate from model semantic quality. FastMCP 4.1.0 / MCP SDK v2 '
-          'field, metadata and content adapters are covered while FastMCP 3.x remains compatible. Carries forward the '
-          'published baseline: 4.1.4.9 development target; optional AudioInputOptions provides replaceable acoustic '
-          'speech detection for PCM streams and complete PCM WAV, original sample timestamps and ordered application '
-          'events; defaults preserve short detected answers, with no semantic cleanup or extra LLM calls. Released '
-          '4.1.4.8 remains the baseline; default ContextReader resource selection receives current-read instruction '
-          'content and completeness without preloading optional bodies or changing selector signatures, budgets, Skill '
-          'scope or permissions; complete resource roots also suppress already-read child delivery independent of '
-          'selection order, without refunding read budgets; Cmd-backed local commands use non-blocking async '
-          'subprocess waiting and settle owned processes on timeout/cancellation (POSIX process groups, Windows Job '
-          'Objects), preserving argv, policy, result envelopes and full output artifacts; committed DeepSeek examples '
-          'standardize their fallback on deepseek-v4-flash with thinking explicitly disabled, while environment '
-          'overrides and intentional thinking-stream demonstrations remain supported; explicit model keys fail before '
-          'provider dispatch when a configured non-empty model_pool does not contain the alias, while pool-free '
-          'single-model inheritance remains compatible; resolve_model_profile provides a non-secret read-only '
-          'preflight. It carries forward the 4.1.4.7 contract requiring Agently-Stage >=0.3.8,<0.4.0. Stage 0.3.7 '
-          'supplies physically safe carrier routing across mixed sync/async boundaries and excludes every upstream '
-          'carrier in a transitive synchronous wait chain; 0.3.8 preserves that contract while forwarding Python 3.14 '
-          'task-factory keyword arguments. A synchronous TriggerFlow chunk may call a provider-owned sync wrapper that '
-          "uses with Stage() for an async tool and may then re-enter TriggerFlow's synchronous state facade without "
-          'knowing that the framework already uses Stage. The deprecated syncify/asyncify adapters retain their '
-          'compatibility names and warnings but now delegate to Stage.as_sync/as_async; internal lightweight '
-          'default_stage_call_bridge usage remains unchanged. Stage is the required-runtime companion and remains a '
-          'private Agently mechanism dependency: TriggerFlowExecution remains the semantic lifecycle owner, and Stage '
-          'types or carrier state do not enter public execution state. Built-in inactive gvisor, seatbelt, and '
-          'landlock candidates use the existing provider-neutral code_execution contract and probe external mechanisms '
-          'only when explicitly selected; they add no third-party Python dependency and fail closed without implicit '
-          'fallback. Provider reasoning and explicit reasoning-token usage remain observation-only facts, and '
-          'validation console output exposes bounded failure/retry diagnostics without changing validation authority. '
-          'The 4.1.4.6 contracts remain intact: agently.__version__ and Agently.__version__ are the standard package '
-          'version surfaces, provider reasoning and compatible SSE retry boundaries remain normalized, and live '
-          'TriggerFlow sub-flow resources preserve identity. The 4.1.4.5 runtime line also remains intact: '
-          'AgentExecution ensure_long_output() uses TriggerFlow-visible continuation and TaskWorkspace owns staged '
-          'file truth. The 4.1.4.2 owner split remains intact: TaskContext owns bounded disclosure, TaskWorkspace owns '
-          'files and artifacts, RecordStore owns durable runtime state including opt-in record_store_recovery, and '
-          'SkillLibrary owns immutable Skill revisions.',
+ 'release_train': '2026-12-4.1.4.13',
+ 'notes': '4.1.4.13 preserves final typed structured results after streaming; fixes YAML list loss through '
+          'AgentExecution and reconciles hybrid/XML/YAML completions. Public APIs, defaults, JSON continuation and '
+          'companion protocols are unchanged. 4.1.4.12 optimizes YAML parsing (#377), reuses evidence anchors (#378), '
+          'and preserves MCP schemas (#380). Existing APIs and protocols remain unchanged. 4.1.4.11 adds the Python '
+          '3.10 support notice and optimizes StateData copying (#370) and nested data sanitization (#371). Python 3.10 '
+          'remains supported in this release. Agently 4.2 and later require Python 3.11 or newer. Carries forward the '
+          'following compatibility contracts. 4.1.4.10 candidate: repair long_task file observation, exact selection, '
+          'terminal retention and implicit native file Action execution identity. Preserve published 4.1 '
+          'compatibility; do not include 4.2 removals. File lifecycle verification is separate from model semantic '
+          'quality. FastMCP 4.1.0 / MCP SDK v2 field, metadata and content adapters are covered while FastMCP 3.x '
+          'remains compatible. Carries forward the published baseline: 4.1.4.9 development target; optional '
+          'AudioInputOptions provides replaceable acoustic speech detection for PCM streams and complete PCM WAV, '
+          'original sample timestamps and ordered application events; defaults preserve short detected answers, with '
+          'no semantic cleanup or extra LLM calls. Released 4.1.4.8 remains the baseline; default ContextReader '
+          'resource selection receives current-read instruction content and completeness without preloading optional '
+          'bodies or changing selector signatures, budgets, Skill scope or permissions; complete resource roots also '
+          'suppress already-read child delivery independent of selection order, without refunding read budgets; '
+          'Cmd-backed local commands use non-blocking async subprocess waiting and settle owned processes on '
+          'timeout/cancellation (POSIX process groups, Windows Job Objects), preserving argv, policy, result envelopes '
+          'and full output artifacts; committed DeepSeek examples standardize their fallback on deepseek-v4-flash with '
+          'thinking explicitly disabled, while environment overrides and intentional thinking-stream demonstrations '
+          'remain supported; explicit model keys fail before provider dispatch when a configured non-empty model_pool '
+          'does not contain the alias, while pool-free single-model inheritance remains compatible; '
+          'resolve_model_profile provides a non-secret read-only preflight. It carries forward the 4.1.4.7 contract '
+          'requiring Agently-Stage >=0.3.8,<0.4.0. Stage 0.3.7 supplies physically safe carrier routing across mixed '
+          'sync/async boundaries and excludes every upstream carrier in a transitive synchronous wait chain; 0.3.8 '
+          'preserves that contract while forwarding Python 3.14 task-factory keyword arguments. A synchronous '
+          'TriggerFlow chunk may call a provider-owned sync wrapper that uses with Stage() for an async tool and may '
+          "then re-enter TriggerFlow's synchronous state facade without knowing that the framework already uses Stage. "
+          'The deprecated syncify/asyncify adapters retain their compatibility names and warnings but now delegate to '
+          'Stage.as_sync/as_async; internal lightweight default_stage_call_bridge usage remains unchanged. Stage is '
+          'the required-runtime companion and remains a private Agently mechanism dependency: TriggerFlowExecution '
+          'remains the semantic lifecycle owner, and Stage types or carrier state do not enter public execution state. '
+          'Built-in inactive gvisor, seatbelt, and landlock candidates use the existing provider-neutral '
+          'code_execution contract and probe external mechanisms only when explicitly selected; they add no '
+          'third-party Python dependency and fail closed without implicit fallback. Provider reasoning and explicit '
+          'reasoning-token usage remain observation-only facts, and validation console output exposes bounded '
+          'failure/retry diagnostics without changing validation authority. The 4.1.4.6 contracts remain intact: '
+          'agently.__version__ and Agently.__version__ are the standard package version surfaces, provider reasoning '
+          'and compatible SSE retry boundaries remain normalized, and live TriggerFlow sub-flow resources preserve '
+          'identity. The 4.1.4.5 runtime line also remains intact: AgentExecution ensure_long_output() uses '
+          'TriggerFlow-visible continuation and TaskWorkspace owns staged file truth. The 4.1.4.2 owner split remains '
+          'intact: TaskContext owns bounded disclosure, TaskWorkspace owns files and artifacts, RecordStore owns '
+          'durable runtime state including opt-in record_store_recovery, and SkillLibrary owns immutable Skill '
+          'revisions.',
  'runtime_support': {'agently_stage': {'repository': 'Agently-Stage',
                                        'package': 'agently-stage',
                                        'role': 'required_runtime_dependency',
@@ -1615,7 +1618,16 @@ _CURRENT_RELEASE_MANIFEST: dict[str, Any] = {'schema_version': 1,
                                         'additionalProperties, including shared input/output schemas.',
                           'public_api_changed': False,
                           'runtime_event_protocol_changed': False},
- 'framework_version': '4.1.4.12'}
+ 'maintenance_4_1_4_13': {'structured_stream_final_result': 'Final non-JSON parsing remains authoritative; provisional '
+                                                            'field boundaries never overwrite cached parsed data or '
+                                                            'output models.',
+                          'typed_completion': 'Hybrid, XML and YAML fields reconcile typed final values using existing '
+                                              'final_reconciliation metadata; raw boundaries remain provisional.',
+                          'json_continuation': 'Existing observed-boundary and synthetic-repair behavior remains '
+                                               'unchanged.',
+                          'public_api_changed': False,
+                          'runtime_event_protocol_changed': False},
+ 'framework_version': '4.1.4.13'}
 
 def get_current_release_manifest() -> dict[str, Any]:
     return deepcopy(_CURRENT_RELEASE_MANIFEST)
