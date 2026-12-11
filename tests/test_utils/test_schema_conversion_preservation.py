@@ -1,5 +1,6 @@
 from copy import deepcopy
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -8,9 +9,9 @@ from agently.utils.MCP import mcp_tool_schema
 
 
 @pytest.mark.parametrize("kind", ["properties", "additionalProperties", "both"])
-def test_schema_conversion_preserves_caller_schema_and_repeated_result(kind):
-    schema = {"type": "object"}
-    expected = {}
+def test_schema_conversion_preserves_caller_schema_and_repeated_result(kind: str) -> None:
+    schema: dict[str, Any] = {"type": "object"}
+    expected: dict[str, tuple[Any, str]] = {}
     if kind in ("properties", "both"):
         schema["properties"] = {
             "name": {"type": "string", "title": "Name", "description": "Display name"}
@@ -28,7 +29,7 @@ def test_schema_conversion_preserves_caller_schema_and_repeated_result(kind):
     assert DataFormatter.from_schema_to_kwargs_format(schema) == expected
 
 
-def test_shared_mcp_input_output_schema_keeps_both_descriptors_typed():
+def test_shared_mcp_input_output_schema_keeps_both_descriptors_typed() -> None:
     schema = {
         "type": "object",
         "properties": {"value": {"type": "integer", "title": "Value"}},
