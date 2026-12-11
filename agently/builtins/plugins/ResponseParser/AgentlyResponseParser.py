@@ -19,6 +19,7 @@ import contextlib
 import html
 import re
 import warnings
+from copy import deepcopy
 
 from typing import TYPE_CHECKING, Any, AsyncGenerator, Generator, Literal, Mapping, cast, overload
 from pydantic import BaseModel, ValidationError
@@ -224,6 +225,7 @@ class AgentlyResponseParser(ResponseParser):
         self._response_consumer: GeneratorConsumer | None = None
         self._consumer_lock = asyncio.Lock()
         self._final_json_parse_result: tuple[str | None, Any, BaseModel | None, bool] | None = None
+        self._final_output_received = False
         self._runtime_observations: list[dict[str, Any]] = []
         self._output_validation_feedback: list[str] = []
 
@@ -399,6 +401,7 @@ class AgentlyResponseParser(ResponseParser):
         self.full_result_data["errors"].clear()
         self.full_result_data["extra"].clear()
         self._final_json_parse_result = None
+        self._final_output_received = False
         self._output_validation_feedback = []
         self._streaming_canceled = False
 
@@ -431,6 +434,7 @@ class AgentlyResponseParser(ResponseParser):
         )
 
     async def _handle_done_event(self, data: Any, buffer: str) -> None:
+        self._final_output_received = True
         self.full_result_data["text_result"] = str(data)
         if self._prompt_object.output_format == "json":
             self._final_json_parse_result = self._parse_json_output(str(data))
@@ -716,16 +720,17 @@ class AgentlyResponseParser(ResponseParser):
     def _record_streaming_snapshot(self, streaming_data: StreamingData) -> None:
         if not streaming_data.is_complete or streaming_data.path.startswith("$"):
             return
+        if self._final_output_received and self._prompt_object.output_format != "json":
+            # Final parsing owns both success and failure. A delayed field
+            # boundary must never replace it with a provisional snapshot.
+            return
         if (
             streaming_data.completion_source == "observed_boundary"
             and self._final_json_parse_result is not None
             and self._final_json_parse_result[1] is not None
         ):
-            # The provider-complete payload has already been parsed in full.
-            # Observed-boundary events may carry an older incremental
-            # ``full_data`` snapshot when large-JSON parsing was deferred; do
-            # not let that provisional snapshot replace the authoritative
-            # final value.
+            # Preserve JSON's existing distinction between final raw data and
+            # synthetic repair used by the explicit continuation flow.
             return
         snapshot = self.full_result_data.get("parsed_result")
         if not isinstance(snapshot, dict):
@@ -745,10 +750,37 @@ class AgentlyResponseParser(ResponseParser):
         self.full_result_data["extra"]["parse_success"] = parsed_result is not None
 
     def _prepare_streaming_data_for_yield(self, streaming_data: StreamingData, path_style: str) -> StreamingData:
+        if (
+            self._prompt_object.output_format in {"hybrid", "xml_field", "yaml_literal"}
+            and streaming_data.is_complete
+            and streaming_data.completion_source is None
+        ):
+            # These format parsers delimit raw text; typed values are available
+            # only from the final parse, not from their empty boundary markers.
+            streaming_data.is_complete = False
+            streaming_data.event_type = "delta"
         self._record_streaming_snapshot(streaming_data)
         if path_style == "slash":
             streaming_data.path = DataPathBuilder.convert_dot_to_slash(streaming_data.path)
         return streaming_data
+
+    def _final_structured_stream_events(self, path_style: str) -> Generator[StreamingData, None, None]:
+        parsed = self.full_result_data.get("parsed_result")
+        if self.full_result_data["extra"].get("parse_success") is not True or not isinstance(parsed, Mapping):
+            return
+        for name in self._prompt_object.output or {}:
+            if name in parsed:
+                yield self._prepare_streaming_data_for_yield(
+                    StreamingData(
+                        path=name,
+                        value=deepcopy(parsed[name]),
+                        delta="",
+                        is_complete=True,
+                        event_type="done",
+                        completion_source="final_reconciliation",
+                    ),
+                    path_style,
+                )
 
     async def async_close(self) -> None:
         if self._response_consumer is not None:
@@ -1110,6 +1142,11 @@ class AgentlyResponseParser(ResponseParser):
                                         streaming_data,
                                         _streaming_parse_path_style,
                                     )
+                        if event == "done" and self._prompt_object.output_format in {
+                            "flat_markdown", "hybrid", "xml_field", "yaml_literal"
+                        }:
+                            for streaming_data in self._final_structured_stream_events(_streaming_parse_path_style):
+                                yield streaming_data
                     case "original":
                         if event.startswith("original"):
                             yield data
@@ -1331,6 +1368,10 @@ class AgentlyResponseParser(ResponseParser):
                                     streaming_data,
                                     _streaming_parse_path_style,
                                 )
+                    if event == "done" and self._prompt_object.output_format in {
+                        "flat_markdown", "hybrid", "xml_field", "yaml_literal"
+                    }:
+                        yield from self._final_structured_stream_events(_streaming_parse_path_style)
                 case "original":
                     if event.startswith("original"):
                         yield data
