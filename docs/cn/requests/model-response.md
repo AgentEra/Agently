@@ -115,6 +115,12 @@ meta = result.get_meta()        # 已缓存
 `ModelRequestResult` 是 canonical result class。不要再导入或用历史的
 `ModelResponseResult` 名称做类型注解。
 
+`yaml_literal`、`hybrid` 和 `xml_field` 的字段增量是临时文本；
+类型正确的 `is_complete=True` 事件来自完整响应解析，
+其 `completion_source="final_reconciliation"`。列表完成值仍是列表，
+显式空列表也会保留；字段边界标记不表示字段值为空。消费流后，
+`get_data()` 和 `get_data_object()` 仍读取同一份最终数据和输出模型。
+
 ### Delta 例子
 
 ```python
