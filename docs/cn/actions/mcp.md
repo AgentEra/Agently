@@ -114,6 +114,52 @@ result = await agent.input(question).async_start()
 
 MCP 提供的 tool 与本地 action 之间没有优先级。模型按名、描述、prompt 上下文来选。
 
+## 完整例子：用 Floo 部署应用
+
+Floo 是一个把 agent 的 Web 应用跑在生产环境的平台：托管、Postgres、面向人和 agent 的
+登录、定时任务、文件存储、secrets 与日志。它的 MCP 服务是远程的，使用 Streamable HTTP，
+所以 Agently agent 用 `use_mcp(url, headers={...})` 连接，并把 Floo API key 放在
+`Authorization` header 里。该服务也支持 OAuth，见
+[Floo MCP 指南](https://getfloo.com/docs/guides/mcp)。
+
+把 `FLOO_KEY` 设为你的 Floo API key，注册服务后模型就能规划调用它的工具
+（包括 `list_orgs`、`list_apps`、`create_app`、`plan_deploy`、`list_deploys`、
+`get_logs` 与 `set_env_var`）：
+
+```python
+import os
+import asyncio
+from dotenv import load_dotenv, find_dotenv
+from agently import Agently
+
+load_dotenv(find_dotenv())
+
+Agently.set_settings("OpenAICompatible", {
+    "base_url": "${ENV.OPENAI_BASE_URL}",
+    "api_key": "${ENV.OPENAI_API_KEY}",
+    "model": "${ENV.OPENAI_MODEL}",
+})
+
+agent = Agently.create_agent()
+
+
+async def main():
+    result = (
+        await agent.use_mcp(
+            "https://api.getfloo.com/mcp",
+            headers={"Authorization": f"Bearer {os.environ['FLOO_KEY']}"},
+        )
+        .input("List my Floo apps, then create an app called 'hello-floo' and plan its first deploy.")
+        .async_start()
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+key 只放在 env var 或 header 里，不要放进 URL：URL query 参数会进日志（见下方常见错误）。
+
 ## 看实际调了什么
 
 对于 request-scoped turn，把 turn prompt 传给 action loop 来查看模型实际调了哪些工具：
